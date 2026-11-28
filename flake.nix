@@ -107,17 +107,17 @@
               '';
         in
         {
-          package = self.packages.${pkgs.system}.default;
+          package = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
           unit = goCheck "unit" "go test ./...";
           gofmt = goCheck "gofmt" "test -z \"$(gofmt -l .)\"";
           vet = goCheck "vet" "go vet ./...";
           vm = import ./tests/two-node.nix { inherit pkgs; };
           default = pkgs.runCommand "check-default" { } ''
-            echo ${self.checks.${pkgs.system}.package} >/dev/null
-            echo ${self.checks.${pkgs.system}.unit} >/dev/null
-            echo ${self.checks.${pkgs.system}.gofmt} >/dev/null
-            echo ${self.checks.${pkgs.system}.vet} >/dev/null
-            echo ${self.checks.${pkgs.system}.vm} >/dev/null
+            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.package} >/dev/null
+            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.unit} >/dev/null
+            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.gofmt} >/dev/null
+            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.vet} >/dev/null
+            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.vm} >/dev/null
             touch $out
           '';
         }
