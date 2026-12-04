@@ -633,17 +633,21 @@ else
 
     # INVENTORY: flake.9.1
     inventory-flake-9-1 = mkCheck "flake.9.1" (
-      self.hydraJobs.${system}.unit.drvPath == self.checks.${system}.unit.drvPath
+      self.hydraJobs.${system}.checks.unit.drvPath == self.checks.${system}.unit.drvPath
     );
 
     # INVENTORY: flake.9.2
     inventory-flake-9-2 = mkCheck "flake.9.2" (
-      self.hydraJobs.${system}.default.drvPath == self.checks.${system}.default.drvPath
+      self.hydraJobs.${system}.checks.default.drvPath == self.checks.${system}.default.drvPath
     );
 
     # INVENTORY: flake.9.3
     inventory-flake-9-3 = mkCheck "flake.9.3" (
-      attrNames self.hydraJobs.${system} == attrNames self.checks.${system}
+      attrNames self.hydraJobs.${system} == [
+        "checks"
+        "full"
+      ]
+      && attrNames self.hydraJobs.${system}.checks == attrNames self.checks.${system}
     );
 
     # INVENTORY: flake.10.1
