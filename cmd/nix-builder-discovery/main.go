@@ -141,10 +141,7 @@ func runHook(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	nix := os.Getenv("NBD_NIX")
-	if nix == "" {
-		nix = "nix"
-	}
+	nix := hookNix()
 
 	log := hook.LogWriter()
 	if err := hook.Run(ctx, defaultSocket(), nix, os.Stdin, os.Stderr, log); err != nil {
@@ -155,7 +152,34 @@ func runHook(args []string) error {
 	return nil
 }
 
+func hookNix() string {
+	if nix := os.Getenv("NBD_NIX"); nix != "" {
+		return nix
+	}
+	return "nix"
+}
+
 func serve(args []string) error {
+	config, logLevel, err := parseServe(args)
+	if err != nil {
+		return err
+	}
+
+	logger := newLogger(logLevel)
+	slog.SetDefault(logger)
+
+	instance, err := service.New(config, logger)
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	return instance.Run(ctx)
+}
+
+func parseServe(args []string) (service.Config, string, error) {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 
 	config := service.DefaultConfig()
@@ -195,16 +219,16 @@ func serve(args []string) error {
 	flags.StringVar(&logLevel, "log-level", "info", "log level: debug, info, warn, error")
 
 	if err := flags.Parse(args); err != nil {
-		return err
+		return service.Config{}, "", err
 	}
 
 	incomingPolicy, ok := parsePolicy(incoming)
 	if !ok {
-		return fmt.Errorf("invalid incoming default %q", incoming)
+		return service.Config{}, "", fmt.Errorf("invalid incoming default %q", incoming)
 	}
 	outgoingPolicy, ok := parsePolicy(outgoing)
 	if !ok {
-		return fmt.Errorf("invalid outgoing default %q", outgoing)
+		return service.Config{}, "", fmt.Errorf("invalid outgoing default %q", outgoing)
 	}
 	config.Incoming = incomingPolicy
 	config.Outgoing = outgoingPolicy
@@ -219,24 +243,13 @@ func serve(args []string) error {
 		for _, raw := range ranges {
 			prefix, err := netip.ParsePrefix(raw)
 			if err != nil {
-				return err
+				return service.Config{}, "", err
 			}
 			config.Ranges = append(config.Ranges, prefix)
 		}
 	}
 
-	logger := newLogger(logLevel)
-	slog.SetDefault(logger)
-
-	instance, err := service.New(config, logger)
-	if err != nil {
-		return err
-	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	return instance.Run(ctx)
+	return config, logLevel, nil
 }
 
 func status(args []string) error {
@@ -461,7 +474,10 @@ func newLogger(level string) *slog.Logger {
 }
 
 func localSystem() string {
-	architecture := runtime.GOARCH
+	return localSystemFor(runtime.GOARCH)
+}
+
+func localSystemFor(architecture string) string {
 	switch architecture {
 	case "amd64":
 		architecture = "x86_64"

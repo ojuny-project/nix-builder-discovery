@@ -84,13 +84,20 @@ pkgs.testers.nixosTest {
     };
 
   testScript = ''
+    # INVENTORY: flake.8.2
+    # INVENTORY: flake.8.3
+    # INVENTORY: flake.8.4
+    # INVENTORY: flake.8.5
+    # INVENTORY: flake.8.6
     start_all()
 
     for machine in (builder, client):
+        # INVENTORY: module.1.3
         machine.wait_for_unit("nix-builder-discovery.service")
         machine.wait_for_open_port(5056)
         machine.wait_for_open_port(5057)
 
+    # INVENTORY: module.1.4
     client.wait_until_succeeds(
         "nix-builder-discovery peers | grep -q builder",
         timeout=90,
@@ -114,6 +121,7 @@ pkgs.testers.nixosTest {
     ).strip()
 
     client.succeed(f"grep -q nbd {output}")
+    # INVENTORY: cli.5.3
     client.succeed("nix-builder-discovery status | grep -q 'jobs: 0/1'")
     client.succeed("nix-builder-discovery trust list | grep -q trusted")
   '';

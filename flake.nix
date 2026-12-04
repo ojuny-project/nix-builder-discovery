@@ -57,11 +57,16 @@
           default = pkgs.callPackage ./nix/package.nix { };
           nix-builder-discovery = default;
         }
-        // nixpkgs.lib.optionalAttrs
-          (binaryInfo != null && binaryInfo.system == pkgs.stdenv.hostPlatform.system && binaryInfo.latest != "")
-          {
-            nix-builder-discovery-binary = mkBinary { system = pkgs.stdenv.hostPlatform.system; };
-          }
+        //
+          nixpkgs.lib.optionalAttrs
+            (
+              binaryInfo != null
+              && binaryInfo.system == pkgs.stdenv.hostPlatform.system
+              && binaryInfo.latest != ""
+            )
+            {
+              nix-builder-discovery-binary = mkBinary { system = pkgs.stdenv.hostPlatform.system; };
+            }
       );
 
       devShells = forEachSystem (pkgs: {
@@ -120,6 +125,16 @@
             echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.vm} >/dev/null
             touch $out
           '';
+        }
+        // import ./tests/light-nix.nix {
+          inherit self pkgs nixpkgs;
+          inherit (pkgs) lib;
+          inherit (pkgs.stdenv.hostPlatform) system;
+        }
+        // import ./tests/heavy-nix.nix {
+          inherit self pkgs nixpkgs;
+          inherit (pkgs) lib;
+          inherit (pkgs.stdenv.hostPlatform) system;
         }
       );
 
