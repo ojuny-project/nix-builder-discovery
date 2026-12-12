@@ -673,6 +673,10 @@ func TestLogStreamImportsOutputs(t *testing.T) {
 
 func TestImportOutputs(t *testing.T) {
 	// INVENTORY: hook.12.1
+	oldHelper := ImportHelper
+	ImportHelper = ""
+	defer func() { ImportHelper = oldHelper }()
+
 	if err := importOutputs(context.Background(), "/bin/false", control.Event{}, io.Discard); err != nil {
 		t.Fatalf("empty outputs: %v", err)
 	}
@@ -714,6 +718,10 @@ func TestImportOutputs(t *testing.T) {
 }
 
 func TestImportHelper(t *testing.T) {
+	oldHelper := ImportHelper
+	ImportHelper = ""
+	defer func() { ImportHelper = oldHelper }()
+
 	dir := t.TempDir()
 	record := filepath.Join(dir, "helper.log")
 	helper := stubHelper(t, "nbd-import", "shift\nfor output in \"$@\"; do touch \"$output\"; done", record)
@@ -752,9 +760,7 @@ func TestImportHelper(t *testing.T) {
 	fixedRecord := filepath.Join(fixedDir, "fixed.log")
 	fixedOutput := filepath.Join(fixedDir, "out")
 	fixed := stubHelper(t, "fixed-import", "shift\nfor output in \"$@\"; do touch \"$output\"; done", fixedRecord)
-	oldHelper := ImportHelper
 	ImportHelper = fixed
-	defer func() { ImportHelper = oldHelper }()
 
 	secondExport := filepath.Join(dir, "export-2.nar")
 	if err := os.WriteFile(secondExport, []byte("archive"), 0o600); err != nil {

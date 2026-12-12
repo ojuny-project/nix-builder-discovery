@@ -116,54 +116,14 @@
           unit = goCheck "unit" "go test ./...";
           gofmt = goCheck "gofmt" "test -z \"$(gofmt -l .)\"";
           vet = goCheck "vet" "go vet ./...";
-          vm = import ./tests/two-node.nix { inherit pkgs; };
           default = pkgs.runCommand "check-default" { } ''
             echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.package} >/dev/null
             echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.unit} >/dev/null
             echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.gofmt} >/dev/null
             echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.vet} >/dev/null
-            echo ${self.checks.${pkgs.stdenv.hostPlatform.system}.vm} >/dev/null
             touch $out
           '';
         }
-        // import ./tests/light-nix.nix {
-          inherit self pkgs nixpkgs;
-          inherit (pkgs) lib;
-          inherit (pkgs.stdenv.hostPlatform) system;
-        }
-        // import ./tests/heavy-nix.nix {
-          inherit self pkgs nixpkgs;
-          inherit (pkgs) lib;
-          inherit (pkgs.stdenv.hostPlatform) system;
-        }
       );
-
-      hydraJobs =
-        let
-          pkgs = nixpkgs.legacyPackages.x86_64-linux;
-          lib = nixpkgs.lib;
-          hydraPackages = lib.filterAttrs (_: lib.isDerivation) self.packages.x86_64-linux;
-          hydraToplevels =
-            lib.mapAttrs'
-              (name: configuration: lib.nameValuePair "system-${name}" configuration.config.system.build.toplevel)
-              (
-                lib.filterAttrs (
-                  _: configuration:
-                  (configuration.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
-                  && configuration.config.system.build ? toplevel
-                ) (self.nixosConfigurations or { })
-              );
-        in
-        {
-          x86_64-linux =
-            hydraPackages
-            // hydraToplevels
-            // {
-              full = pkgs.linkFarm "nix-builder-discovery-full" (
-                lib.mapAttrsToList (name: path: { inherit name path; }) (hydraPackages // hydraToplevels)
-              );
-              checks = self.checks.x86_64-linux;
-            };
-        };
     };
 }

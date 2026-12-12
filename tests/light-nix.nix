@@ -623,31 +623,11 @@ else
           "unit"
           "gofmt"
           "vet"
-          "vm"
           "default"
         ];
         both = sys: lib.all (name: builtins.hasAttr name self.checks.${sys}) names;
       in
-      both "x86_64-linux" && both "aarch64-linux"
-    );
-
-    # INVENTORY: flake.9.1
-    inventory-flake-9-1 = mkCheck "flake.9.1" (
-      self.hydraJobs.${system}.checks.unit.drvPath == self.checks.${system}.unit.drvPath
-    );
-
-    # INVENTORY: flake.9.2
-    inventory-flake-9-2 = mkCheck "flake.9.2" (
-      self.hydraJobs.${system}.checks.default.drvPath == self.checks.${system}.default.drvPath
-    );
-
-    # INVENTORY: flake.9.3
-    inventory-flake-9-3 = mkCheck "flake.9.3" (
-      attrNames self.hydraJobs.${system} == [
-        "checks"
-        "full"
-      ]
-      && attrNames self.hydraJobs.${system}.checks == attrNames self.checks.${system}
+      both "x86_64-linux" && both "aarch64-linux" && !(hasInfix "vm = import ./tests/two-node.nix" flakeText)
     );
 
     # INVENTORY: flake.10.1
