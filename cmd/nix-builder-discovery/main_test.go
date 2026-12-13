@@ -288,16 +288,20 @@ func TestParseDiscoveryRange(t *testing.T) {
 
 func TestParseSystems(t *testing.T) {
 	// INVENTORY: cli.18.6
-	config, _, err := parseServe([]string{"--system", "aarch64-linux"})
+	explicit := "aarch64-linux"
+	if localSystem() == explicit {
+		explicit = "x86_64-linux"
+	}
+	config, _, err := parseServe([]string{"--system", explicit})
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	if len(config.Systems) != 1 || config.Systems[0] != "aarch64-linux" {
-		t.Fatalf("systems = %v, want the explicit list", config.Systems)
+	if len(config.Systems) != 1 || config.Systems[0] != explicit {
+		t.Fatalf("systems = %v, want the explicit list %q", config.Systems, explicit)
 	}
 	for _, system := range config.Systems {
 		if system == localSystem() {
-			t.Fatal("the host system survived an explicit --system")
+			t.Fatalf("the host system %q survived an explicit --system %q", localSystem(), explicit)
 		}
 	}
 }
