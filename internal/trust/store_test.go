@@ -537,6 +537,16 @@ func TestSaveMode(t *testing.T) {
 	dir := filepath.Dir(path)
 	var mu sync.Mutex
 	observed := map[os.FileMode]bool{}
+	testTempFileHook = func(name string) {
+		info, err := os.Stat(name)
+		if err != nil {
+			return
+		}
+		mu.Lock()
+		observed[info.Mode().Perm()] = true
+		mu.Unlock()
+	}
+	defer func() { testTempFileHook = nil }()
 	done := make(chan struct{})
 	go func() {
 		for {

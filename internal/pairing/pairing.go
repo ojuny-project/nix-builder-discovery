@@ -43,8 +43,10 @@ type Request struct {
 }
 
 type pending struct {
-	request Request
-	result  chan Decision
+	request  Request
+	result   chan Decision
+	decided  bool
+	decision Decision
 }
 
 // Manager holds pairing requests until a local agent or the CLI decides.
@@ -89,16 +91,24 @@ func (manager *Manager) Add(request Request) (Request, error) {
 func (manager *Manager) Wait(ctx context.Context, id string) (Decision, error) {
 	manager.mu.Lock()
 	entry, ok := manager.pending[id]
-	manager.mu.Unlock()
 	if !ok {
+		manager.mu.Unlock()
 		return "", ErrNotFound
 	}
+	if entry.decided {
+		decision := entry.decision
+		delete(manager.pending, id)
+		manager.mu.Unlock()
+		return decision, nil
+	}
+	manager.mu.Unlock()
 
 	timer := time.NewTimer(time.Until(entry.request.Expires))
 	defer timer.Stop()
 
 	select {
 	case decision := <-entry.result:
+		manager.remove(id)
 		return decision, nil
 	case <-timer.C:
 		manager.remove(id)
@@ -118,17 +128,17 @@ func (manager *Manager) Decide(id string, decision Decision) error {
 
 	manager.mu.Lock()
 	entry, ok := manager.pending[id]
-	if !ok {
+	if !ok || entry.decided {
 		manager.mu.Unlock()
 		return ErrNotFound
 	}
-	delete(manager.pending, id)
+	entry.decided = true
+	entry.decision = decision
 	manager.mu.Unlock()
 
 	select {
 	case entry.result <- decision:
 	default:
-		return ErrDecided
 	}
 
 	return nil
@@ -140,6 +150,9 @@ func (manager *Manager) List() []Request {
 
 	requests := make([]Request, 0, len(manager.pending))
 	for _, entry := range manager.pending {
+		if entry.decided {
+			continue
+		}
 		requests = append(requests, entry.request)
 	}
 

@@ -552,6 +552,7 @@ func TestRunJobDenyReacquire(t *testing.T) {
 	peer, _ = startJobServer(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.Method == http.MethodPost {
 			posts++
+			serviceRef.Store.Put(trust.Record{Fingerprint: peer.ID, State: model.StateDenied, Source: model.SourceManual})
 			response.WriteHeader(http.StatusInternalServerError)
 			return
 		}

@@ -724,7 +724,7 @@ func TestImportHelper(t *testing.T) {
 
 	dir := t.TempDir()
 	record := filepath.Join(dir, "helper.log")
-	helper := stubHelper(t, "nbd-import", "shift\nfor output in \"$@\"; do touch \"$output\"; done", record)
+	helper := stubHelper(t, "nbd-import", "shift\nfor output in \"$@\"; do : > \"$output\"; done", record)
 	outputs := []string{filepath.Join(dir, "out-a"), filepath.Join(dir, "out-b")}
 	exportPath := filepath.Join(dir, "export.nar")
 	if err := os.WriteFile(exportPath, []byte("archive"), 0o600); err != nil {

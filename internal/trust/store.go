@@ -15,6 +15,9 @@ import (
 
 const storeVersion = 1
 
+// testTempFileHook lets tests observe the temporary file before it is renamed.
+var testTempFileHook func(string)
+
 // Record is the local trust decision for one peer.
 type Record struct {
 	Fingerprint string       `json:"fingerprint"`
@@ -181,6 +184,9 @@ func (store *Store) saveLocked() error {
 	if err := temporary.Chmod(0o600); err != nil {
 		temporary.Close()
 		return fmt.Errorf("chmod temporary trust store: %w", err)
+	}
+	if testTempFileHook != nil {
+		testTempFileHook(temporaryName)
 	}
 	if _, err := temporary.Write(encoded); err != nil {
 		temporary.Close()

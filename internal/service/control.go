@@ -272,6 +272,11 @@ func (service *Service) runJob(ctx context.Context, request control.Request, sen
 			break
 		}
 
+		if ctx.Err() != nil {
+			send(control.Event{Type: control.EventError, Error: ctx.Err().Error()})
+			return
+		}
+
 		next, err := service.Broker.Acquire(ctx, request.System, service.Config.Wait)
 		if err != nil {
 			send(control.Event{Type: control.EventError, Error: "no builder completed the job: " + err.Error()})
