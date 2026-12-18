@@ -55,9 +55,10 @@ type Config struct {
 	ReconnectGrace time.Duration
 	MaxAttempts    int
 
-	IdleSession bool
-	IdlePower   bool
-	IdlePeriod  time.Duration
+	IdleSession     bool
+	IdlePower       bool
+	IdlePeriod      time.Duration
+	MonitorInterval time.Duration
 
 	Nix           string
 	ControlSocket string
@@ -65,24 +66,25 @@ type Config struct {
 
 func DefaultConfig() Config {
 	return Config{
-		StateDir:       "/var/lib/nix-builder-discovery",
-		RuntimeDir:     "/run/nix-builder-discovery",
-		InfoPort:       5056,
-		BuildPort:      5057,
-		Incoming:       model.PolicyAsk,
-		Outgoing:       model.PolicyAsk,
-		ScanInterval:   time.Minute,
-		ScanTimeout:    1500 * time.Millisecond,
-		Workers:        256,
-		MaxConnections: 1,
-		WaitTimeout:    30 * time.Minute,
-		PairTimeout:    time.Minute,
-		ReconnectGrace: time.Minute,
-		MaxAttempts:    3,
-		IdleSession:    true,
-		IdlePower:      true,
-		IdlePeriod:     5 * time.Minute,
-		ControlSocket:  control.DefaultSocket,
+		StateDir:        "/var/lib/nix-builder-discovery",
+		RuntimeDir:      "/run/nix-builder-discovery",
+		InfoPort:        5056,
+		BuildPort:       5057,
+		Incoming:        model.PolicyAsk,
+		Outgoing:        model.PolicyAsk,
+		ScanInterval:    time.Minute,
+		ScanTimeout:     1500 * time.Millisecond,
+		Workers:         256,
+		MaxConnections:  1,
+		WaitTimeout:     30 * time.Minute,
+		PairTimeout:     time.Minute,
+		ReconnectGrace:  time.Minute,
+		MaxAttempts:     3,
+		IdleSession:     true,
+		IdlePower:       true,
+		IdlePeriod:      5 * time.Minute,
+		MonitorInterval: 15 * time.Second,
+		ControlSocket:   control.DefaultSocket,
 	}
 }
 
@@ -143,6 +145,9 @@ func New(config Config, logger *slog.Logger) (*Service, error) {
 	}
 	if config.Workers < 1 {
 		config.Workers = 256
+	}
+	if config.MonitorInterval <= 0 {
+		config.MonitorInterval = 15 * time.Second
 	}
 	if config.ControlSocket == "" {
 		config.ControlSocket = control.DefaultSocket

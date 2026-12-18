@@ -77,6 +77,7 @@ func TestMonitorTicker(t *testing.T) {
 	service, _ := newTestService(t, func(config *Config) {
 		config.IdleSession = true
 		config.IdlePower = false
+		config.MonitorInterval = 50 * time.Millisecond
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

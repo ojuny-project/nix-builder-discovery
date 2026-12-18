@@ -40,7 +40,7 @@ func (state *idleState) snapshot() idleSnapshot {
 func (service *Service) monitor(ctx context.Context) {
 	service.updateIdle()
 
-	ticker := time.NewTicker(15 * time.Second)
+	ticker := time.NewTicker(service.Config.MonitorInterval)
 	defer ticker.Stop()
 
 	for {
